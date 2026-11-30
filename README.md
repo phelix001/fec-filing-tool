@@ -4,6 +4,47 @@ File FEC Form 3X reports (PAC and party committee reports) from Linux or macOS, 
 
 **Scope today:** zero-activity Form 3X reports only (no receipts, no disbursements, cash on hand carried forward). That covers quarterly, monthly, pre-election, post-election and year-end reports. Reports with itemized transactions (Schedules A/B etc.) and amendments are not supported yet.
 
+## Quick start with Claude Code
+
+If you use [Claude Code](https://claude.com/claude-code), open a terminal in an empty folder, start `claude`, and paste the prompt below. Claude installs the tool, walks you through getting each credential, works out which reports you owe, and generates and validates them. It files nothing until you explicitly tell it to.
+
+```text
+Help me file my committee's FEC Form 3X reports with the open-source tool at
+https://github.com/phelix001/fec-filing-tool. Read its README.md first and follow it.
+
+My committee ID is: <C00XXXXXX, or "I don't know" and look it up by name: <COMMITTEE NAME>>
+
+Do this in order, and stop to ask me whenever you need something only I can do:
+
+1. Clone the repo, create the .venv, install requirements, copy .env.example to .env
+   and chmod 600 it.
+2. Look up my committee on https://www.fec.gov/data/committees/ (or the OpenFEC API at
+   https://api.open.fec.gov/v1/committee/<ID>/filings/ with api_key=DEMO_KEY). Show me:
+   my filing history, the address and treasurer from my latest Form 1 or report, and any
+   gaps in coverage dates.
+3. Using https://www.fec.gov/help-candidates-and-committees/dates-and-deadlines/ and my
+   filing history, list every report I owe (overdue and upcoming) with report code,
+   coverage dates and due date. Ask me to confirm each one had zero activity; this tool
+   only supports zero-activity reports, so if any had activity, stop and tell me.
+4. Walk me through getting credentials, one step at a time, using the exact URLs in the
+   README: the committee e-filing password (webforms.fec.gov/psa/getstarted.htm) and the
+   vendor registration, vendor ID and API key
+   (efilingapps.fec.gov/registration/vendorlogin.htm). I will do the logins myself.
+   NEVER ask me to paste a password or API key into this chat. Tell me to put them in
+   .env myself, or give you a password-manager reference (for example a 1Password
+   op:// reference used with `op run`).
+5. Update the committee details in generate_filing() in generate_fec.py to match my
+   Form 1 exactly, and show me the diff.
+6. Generate each owed report into filings/, oldest first, with matching coverage dates.
+7. Validate each one with `submit_fec.py validate`, open its msg_url, and confirm it
+   says "PASSED validation". Fix and re-validate anything that fails.
+8. Show me a table of what is ready to file. Do NOT submit anything until I reply
+   "file them". Then submit oldest first, one at a time, report each FEC report ID,
+   and confirm each appears at https://docquery.fec.gov/dcdev/posted/<number>.fec.
+
+Never commit .env or anything in filings/, and never print my credentials.
+```
+
 ## What you need before you start
 
 You need four things from the FEC. Get them in this order.
