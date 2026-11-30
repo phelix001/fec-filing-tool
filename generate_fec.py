@@ -392,8 +392,17 @@ def build_f3x_zero_activity(
 # Main
 # ---------------------------------------------------------------------------
 
-def generate_filing(*, line_ending: str = "\n") -> str:
-    """Generate the complete .fec file content for THE INTERNET Q1 2026."""
+def generate_filing(
+    *,
+    line_ending: str = "\n",
+    report_code: str = "Q1",
+    coverage_from: date = date(2026, 1, 1),
+    coverage_through: date = date(2026, 3, 31),
+    election_code: str | None = None,
+    date_of_election: date | None = None,
+    state_of_election: str | None = None,
+) -> str:
+    """Generate the complete .fec file content for a THE INTERNET zero-activity F3X."""
 
     hdr = build_hdr()
 
@@ -404,9 +413,12 @@ def generate_filing(*, line_ending: str = "\n") -> str:
         city="MECHANCISBURG",
         state="PA",
         zip_code="17050",
-        report_code="Q1",
-        coverage_from=date(2026, 1, 1),
-        coverage_through=date(2026, 3, 31),
+        report_code=report_code,
+        coverage_from=coverage_from,
+        coverage_through=coverage_through,
+        election_code=election_code,
+        date_of_election=date_of_election,
+        state_of_election=state_of_election,
         treasurer_last_name="FREEDMAN",
         treasurer_first_name="JOSHUA",
         date_signed=date.today(),
@@ -433,10 +445,32 @@ def main():
         action="store_true",
         help="Parse the generated file and print field-by-field breakdown",
     )
+    parser.add_argument("--report-code", default="Q1", help="Q1, Q2, Q3, YE, 12G, 30G, ...")
+    parser.add_argument("--from", dest="coverage_from", default="2026-01-01", help="Coverage start YYYY-MM-DD")
+    parser.add_argument("--through", dest="coverage_through", default="2026-03-31", help="Coverage end YYYY-MM-DD")
+    parser.add_argument("--election-code", help="e.g. G2026 (required for 12x/30x reports)")
+    parser.add_argument("--election-date", help="YYYY-MM-DD (required for 12x/30x reports)")
+    parser.add_argument("--election-state", help="e.g. PA (required for 12x/30x reports)")
     args = parser.parse_args()
 
+    cov_from = date.fromisoformat(args.coverage_from)
+    cov_through = date.fromisoformat(args.coverage_through)
+    if cov_from > cov_through:
+        parser.error("--from is after --through")
+    election = (args.election_code, args.election_date, args.election_state)
+    if args.report_code[:2] in ("12", "30") and not all(election):
+        parser.error(f"{args.report_code} needs --election-code, --election-date and --election-state")
+
     line_ending = "\r\n" if args.crlf else "\n"
-    content = generate_filing(line_ending=line_ending)
+    content = generate_filing(
+        line_ending=line_ending,
+        report_code=args.report_code,
+        coverage_from=cov_from,
+        coverage_through=cov_through,
+        election_code=args.election_code,
+        date_of_election=date.fromisoformat(args.election_date) if args.election_date else None,
+        state_of_election=args.election_state,
+    )
 
     if args.output:
         # Write as binary to control line endings exactly
